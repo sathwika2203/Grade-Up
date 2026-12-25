@@ -1,0 +1,220 @@
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f4fdf7, #d9f3e4);
+  font-family: "Segoe UI", sans-serif;
+  color: #14432d;
+}
+
+.login-page * {
+  box-sizing: border-box;
+}
+
+.login-blob {
+  position: absolute;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: #a8e6c1;
+  opacity: 0.4;
+  animation: float 7s ease-in-out infinite alternate;
+}
+
+.login-blob.one {
+  top: -100px;
+  left: -80px;
+}
+
+.login-blob.two {
+  bottom: -120px;
+  right: -80px;
+  animation-delay: -3s;
+}
+
+.login-card {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  padding: 22px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 15px 35px #1f7a4d22;
+  text-align: center;
+  animation: rise 0.7s ease-out;
+}
+
+.login-logo {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #2b8a5b;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.login-card h1 {
+  margin: 0;
+  font-size: 21px;
+  color: #14432d;
+}
+
+.login-card h1 span {
+  color: #3fae74;
+}
+
+.login-sub {
+  font-size: 12px;
+  color: #5c7568;
+  margin: 5px 0 15px;
+}
+
+.login-card form {
+  text-align: left;
+}
+
+.login-roles {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 12px;
+  background: #eaf7ef;
+  border-radius: 10px;
+}
+
+.login-roles button {
+  flex: 1;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #3f6b55;
+  font-size: 12px;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.login-roles button[aria-pressed="true"] {
+  background: #2b8a5b;
+  color: #fff;
+}
+
+.login-card label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.login-card input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 10px;
+  border: 1.5px solid #d3ecdd;
+  border-radius: 8px;
+  background: #fff;
+  color: #14432d;
+  font-size: 13px;
+  transition: 0.25s;
+}
+
+.login-card input:focus {
+  outline: none;
+  border-color: #3fae74;
+  box-shadow: 0 0 0 3px #b9ebce80;
+}
+
+.login-password {
+  display: block;
+  position: relative;
+}
+
+.login-password input {
+  padding-right: 40px;
+}
+
+.login-password button {
+  position: absolute;
+  right: 5px;
+  top: 9px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.login-forgot {
+  display: block;
+  text-align: right;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+
+.login-card a {
+  color: #1f7a4d;
+  font-weight: 600;
+}
+
+.login-submit {
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #2b8a5b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.login-submit:hover {
+  background: #23744c;
+  transform: translateY(-1px);
+}
+
+.login-submit:disabled {
+  opacity: 0.6;
+}
+
+.login-error {
+  background: #fdecec;
+  color: #b42318;
+  padding: 8px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.login-footer {
+  font-size: 11px;
+  margin: 12px 0 0;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+@keyframes float {
+  to {
+    transform: translate(40px, 30px) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-blob,
+  .login-card {
+    animation: none;
+  }
+}
