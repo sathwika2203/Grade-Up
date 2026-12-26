@@ -12,7 +12,7 @@ const router = express.Router();
 const query = util.promisify(db.query).bind(db);
 
 // ========================================
-// PUBLIC SIGNUP - STUDENT ONLY (SEND OTP)
+// PUBLIC SIGNUP - STUDENT ONLY (NO OTP)
 // ========================================
 router.post("/signup", async (req, res) => {
   try {
@@ -25,7 +25,10 @@ router.post("/signup", async (req, res) => {
       });
     }
 
-    if (role && role.trim().toLowerCase() !== "student") {
+    if (
+      role &&
+      (typeof role !== "string" || role.trim().toLowerCase() !== "student")
+    ) {
       return res.status(403).json({
         success: false,
         message: "Admin and Instructor accounts can only be created by an Admin."
@@ -58,7 +61,6 @@ router.post("/signup", async (req, res) => {
       });
     }
 
-    // Check whether email is already registered
     const existingUser = await query(
       "SELECT id FROM users WHERE email = ?",
       [cleanEmail]
@@ -70,183 +72,23 @@ router.post("/signup", async (req, res) => {
         message: "Email already registered. Please log in."
       });
     }
-
-    const otp = crypto.randomInt(100000, 1000000).toString();
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const otpHash = await bcrypt.hash(otp, 10);
-
-    await query(
-      "DELETE FROM signup_email_otps WHERE email = ?",
-      [cleanEmail]
-    );
-
-    await query(
-      `INSERT INTO signup_email_otps
-       (name, email, password_hash, otp_hash, attempts, expires_at)
-       VALUES (?, ?, ?, ?, 0, DATE_ADD(NOW(), INTERVAL 5 MINUTE))`,
-      [cleanName, cleanEmail, passwordHash, otpHash]
-    );
-
-    try {
-      // SEND SIGNUP OTP USING GMAIL SMTP
-      await transporter.sendMail({
-        to: cleanEmail,
-        subject: "Grade Up - Student Signup OTP",
-        text: `Hello ${cleanName},
-
-Your Grade Up signup verification OTP is: ${otp}
-
-This OTP is valid for 5 minutes.
-
-Do not share this OTP with anyone.
-
-If you did not request this, please ignore this email.
-
-Regards,
-Grade Up Team`
-      });
-
-      console.log("Signup OTP email sent to:", cleanEmail);
-
-      return res.status(200).json({
-        success: true,
-        message: "OTP sent successfully! Please check your email."
-      });
-
-    } catch (mailError) {
-      console.error("SIGNUP EMAIL ERROR:", mailError);
-
-      await query(
-        "DELETE FROM signup_email_otps WHERE email = ?",
-        [cleanEmail]
-      );
-
-      return res.status(500).json({
-        success: false,
-        message: "Unable to send OTP. Please check email configuration."
-      });
-    }
-
-  } catch (error) {
-    console.error("Signup error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Signup failed. Please try again."
-    });
-  }
-});
-
-
-// ========================================
-// VERIFY SIGNUP OTP - CREATE STUDENT
-// ========================================
-router.post("/verify-signup-otp", async (req, res) => {
-  try {
-    const email = req.body.email?.trim().toLowerCase();
-    const otp = req.body.otp?.trim();
-
-    if (!email || !otp) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and OTP are required"
-      });
-    }
-
-    if (!/^\d{6}$/.test(otp)) {
-      return res.status(400).json({
-        success: false,
-        message: "Please enter a valid 6-digit OTP"
-      });
-    }
-
-    const records = await query(
-      `SELECT * FROM signup_email_otps
-       WHERE email = ?
-       ORDER BY id DESC
-       LIMIT 1`,
-      [email]
-    );
-
-    if (records.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "OTP not found. Please sign up again."
-      });
-    }
-
-    const record = records[0];
-
-    if (new Date(record.expires_at).getTime() <= Date.now()) {
-      await query(
-        "DELETE FROM signup_email_otps WHERE id = ?",
-        [record.id]
-      );
-
-      return res.status(400).json({
-        success: false,
-        message: "OTP expired. Please sign up again."
-      });
-    }
-
-    if (record.attempts >= 5) {
-      return res.status(429).json({
-        success: false,
-        message: "Too many incorrect attempts. Please sign up again."
-      });
-    }
-
-    const isMatch = await bcrypt.compare(otp, record.otp_hash);
-
-    if (!isMatch) {
-      await query(
-        "UPDATE signup_email_otps SET attempts = attempts + 1 WHERE id = ?",
-        [record.id]
-      );
-
-      return res.status(400).json({
-        success: false,
-        message: "Incorrect OTP. Please try again."
-      });
-    }
-
-    const existingUser = await query(
-      "SELECT id FROM users WHERE email = ?",
-      [email]
-    );
-
-    if (existingUser.length > 0) {
-      await query(
-        "DELETE FROM signup_email_otps WHERE id = ?",
-        [record.id]
-      );
-
-      return res.status(409).json({
-        success: false,
-        message: "Email already registered. Please log in."
-      });
-    }
 
     await query(
       `INSERT INTO users (name, email, password, role)
        VALUES (?, ?, ?, 'student')`,
-      [record.name, record.email, record.password_hash]
-    );
-
-    await query(
-      "DELETE FROM signup_email_otps WHERE id = ?",
-      [record.id]
+      [cleanName, cleanEmail, passwordHash]
     );
 
     return res.status(201).json({
       success: true,
-      message: "Email verified! Student account created successfully.",
+      message: "Student account created successfully. Please log in.",
       role: "student"
     });
 
   } catch (error) {
-    console.error("Signup OTP verification error:", error);
+    console.error("Signup error:", error);
 
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
@@ -257,7 +99,7 @@ router.post("/verify-signup-otp", async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to verify OTP. Please try again."
+      message: "Signup failed. Please try again."
     });
   }
 });
@@ -347,7 +189,8 @@ router.post("/login", async (req, res) => {
 
 
 // ========================================
-// FORGOT PASSWORD - SEND OTP USING GMAIL
+// FORGOT PASSWORD - SEND OTP
+// NOTE: Still uses Gmail SMTP.
 // ========================================
 router.post("/forgot-password", async (req, res) => {
   try {
@@ -397,7 +240,6 @@ router.post("/forgot-password", async (req, res) => {
     );
 
     try {
-      // SEND PASSWORD RESET OTP USING GMAIL SMTP
       await transporter.sendMail({
         to: email,
         subject: "Grade Up - Password Reset OTP",
