@@ -58,16 +58,7 @@ router.post("/signup", async (req, res) => {
       });
     }
 
-    // RESEND API CONFIGURATION CHECK
-    if (!process.env.RESEND_API_KEY) {
-      console.error("RESEND_API_KEY is missing in environment variables");
-
-      return res.status(500).json({
-        success: false,
-        message: "Email service is not configured."
-      });
-    }
-
+    // Check whether email is already registered
     const existingUser = await query(
       "SELECT id FROM users WHERE email = ?",
       [cleanEmail]
@@ -98,7 +89,7 @@ router.post("/signup", async (req, res) => {
     );
 
     try {
-      // SEND OTP USING RESEND
+      // SEND SIGNUP OTP USING GMAIL SMTP
       await transporter.sendMail({
         to: cleanEmail,
         subject: "Grade Up - Student Signup OTP",
@@ -356,7 +347,7 @@ router.post("/login", async (req, res) => {
 
 
 // ========================================
-// FORGOT PASSWORD - SEND OTP
+// FORGOT PASSWORD - SEND OTP USING GMAIL
 // ========================================
 router.post("/forgot-password", async (req, res) => {
   try {
@@ -369,13 +360,12 @@ router.post("/forgot-password", async (req, res) => {
       });
     }
 
-    // RESEND API CONFIGURATION CHECK
-    if (!process.env.RESEND_API_KEY) {
-      console.error("RESEND_API_KEY is missing");
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-      return res.status(500).json({
+    if (!emailPattern.test(email)) {
+      return res.status(400).json({
         success: false,
-        message: "Email service is not configured."
+        message: "Please enter a valid email address"
       });
     }
 
@@ -407,12 +397,21 @@ router.post("/forgot-password", async (req, res) => {
     );
 
     try {
-      // SEND PASSWORD RESET OTP USING RESEND
+      // SEND PASSWORD RESET OTP USING GMAIL SMTP
       await transporter.sendMail({
         to: email,
         subject: "Grade Up - Password Reset OTP",
-        text: `Your password reset OTP is ${otp}. It is valid for 5 minutes. Do not share this code.`
+        text: `Your Grade Up password reset OTP is ${otp}.
+
+It is valid for 5 minutes.
+
+Do not share this code with anyone.
+
+Regards,
+Grade Up Team`
       });
+
+      console.log("Password reset OTP email sent to:", email);
 
       return res.json({
         success: true,
@@ -456,6 +455,13 @@ router.post("/verify-otp", async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Email and OTP are required"
+      });
+    }
+
+    if (!/^\d{6}$/.test(otp)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid 6-digit OTP"
       });
     }
 
@@ -507,6 +513,10 @@ router.post("/verify-otp", async (req, res) => {
       "UPDATE password_reset_otps SET verified_at = NOW() WHERE id = ?",
       [record.id]
     );
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is not configured");
+    }
 
     const resetToken = jwt.sign(
       {
