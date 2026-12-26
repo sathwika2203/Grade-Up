@@ -1,10 +1,13 @@
 
-
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import "./Login.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+// Production backend URL with local development fallback
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://grade-up-production.up.railway.app"
+).replace(/\/+$/, "");
 
 function Login() {
   const navigate = useNavigate();
@@ -18,6 +21,7 @@ function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+
     setError("");
     setLoading(true);
 
@@ -25,16 +29,17 @@ function Login() {
       const response = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           email: email.trim(),
           password,
-          role
+          role,
         }),
       });
 
-      const data = await response.json();
+      // Safely handle non-JSON server responses
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
         throw new Error(
@@ -42,24 +47,39 @@ function Login() {
         );
       }
 
-      // Use the actual role returned by the backend
       const actualRole = data.user?.role;
 
       if (!["admin", "instructor", "student"].includes(actualRole)) {
         throw new Error("Invalid account role returned by server");
       }
 
-      // Store authenticated user details
+      if (!data.token || !data.user) {
+        throw new Error("Login response is incomplete. Please try again.");
+      }
+
+      // Save login details
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      // Navigate using the actual database role
+      // Navigate according to actual database role
       navigate(`/${actualRole}/dashboard`, {
-        replace: true
+        replace: true,
       });
 
     } catch (err) {
-      setError(err.message || "Something went wrong");
+      console.error("Login Error:", err);
+
+      if (
+        err instanceof TypeError ||
+        err.message?.includes("Failed to fetch")
+      ) {
+        setError(
+          "Unable to connect to the server. Please try again later."
+        );
+      } else {
+        setError(err.message || "Something went wrong. Please try again.");
+      }
+
     } finally {
       setLoading(false);
     }
@@ -128,7 +148,7 @@ function Login() {
               <button
                 type="button"
                 aria-label="Show or hide password"
-                onClick={() => setShowPassword(!showPassword)}
+                onClick={() => setShowPassword((prev) => !prev)}
               >
                 {showPassword ? "🙈" : "👁️"}
               </button>
