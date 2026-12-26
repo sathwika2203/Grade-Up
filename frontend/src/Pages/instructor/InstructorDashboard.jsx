@@ -2,9 +2,10 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const BASE_URL =
+const BASE_URL = (
   import.meta.env.VITE_API_URL ||
-  "https://grade-up-production.up.railway.app";
+  "https://grade-up-production.up.railway.app"
+).replace(/\/+$/, "");
 
 const API_URL = `${BASE_URL}/api/instructor`;
 const AUTH_URL = `${BASE_URL}/api/auth`;
@@ -24,9 +25,7 @@ function CountUp({ value }) {
 
     const tick = (now) => {
       const progress = Math.min((now - start) / 900, 1);
-      setShown(
-        Math.round(value * (1 - Math.pow(1 - progress, 3)))
-      );
+      setShown(Math.round(value * (1 - Math.pow(1 - progress, 3))));
 
       if (progress < 1) {
         frame = requestAnimationFrame(tick);
@@ -34,7 +33,6 @@ function CountUp({ value }) {
     };
 
     frame = requestAnimationFrame(tick);
-
     return () => cancelAnimationFrame(frame);
   }, [value]);
 
@@ -170,7 +168,6 @@ function InstructorDashboard() {
           setProfile(data.user);
           setEditName(data.user.name || "");
           setEditEmail(data.user.email || "");
-
           localStorage.setItem("user", JSON.stringify(data.user));
         }
       } catch (err) {
@@ -211,7 +208,6 @@ function InstructorDashboard() {
   // LOAD READ NOTIFICATION IDS
   useEffect(() => {
     const instructorId = profile.id;
-
     if (!instructorId) return;
 
     const saved = localStorage.getItem(
@@ -413,10 +409,8 @@ function InstructorDashboard() {
             onClick={() => navigate(item.path)}
             style={{
               ...styles.menuItem,
-              background:
-                item.name === "Dashboard" ? "#d1fae5" : "transparent",
-              color:
-                item.name === "Dashboard" ? "#047857" : "#e5f5ed"
+              background: item.name === "Dashboard" ? "#d1fae5" : "transparent",
+              color: item.name === "Dashboard" ? "#047857" : "#e5f5ed"
             }}
           >
             <span>{item.icon}</span>
@@ -424,10 +418,7 @@ function InstructorDashboard() {
           </div>
         ))}
 
-        <button
-          onClick={() => openModal("logout")}
-          style={styles.logout}
-        >
+        <button onClick={() => openModal("logout")} style={styles.logout}>
           ↪ Logout
         </button>
       </aside>
@@ -470,10 +461,7 @@ function InstructorDashboard() {
                     <strong>Notifications</strong>
 
                     {unreadCount > 0 && (
-                      <button
-                        style={styles.markAllButton}
-                        onClick={markAllRead}
-                      >
+                      <button style={styles.markAllButton} onClick={markAllRead}>
                         Mark all read
                       </button>
                     )}
@@ -534,13 +522,11 @@ function InstructorDashboard() {
                   setShowNotifications(false);
                 }}
               >
-                <span style={{ fontSize: "16px" }}>👩‍🏫</span>
+                <span style={{ fontSize: "20px" }}>👩‍🏫</span>
 
                 <span style={{ textAlign: "left" }}>
                   <strong>{profile.name || "Instructor"}</strong>
-                  <small style={styles.profileRole}>
-                    Instructor ▾
-                  </small>
+                  <small style={styles.profileRole}>Instructor ▾</small>
                 </span>
               </button>
 
@@ -576,9 +562,7 @@ function InstructorDashboard() {
         <h2 style={styles.sectionTitle}>Teaching Overview</h2>
 
         {loading ? (
-          <p style={styles.message}>
-            Loading dashboard information...
-          </p>
+          <p style={styles.message}>Loading dashboard information...</p>
         ) : error ? (
           <p style={styles.error}>{error}</p>
         ) : (
@@ -664,10 +648,7 @@ function InstructorDashboard() {
       {modal && (
         <div style={styles.overlay}>
           <div style={styles.modal}>
-            <button
-              style={styles.closeButton}
-              onClick={() => setModal("")}
-            >
+            <button style={styles.closeButton} onClick={() => setModal("")}>
               ✕
             </button>
 
@@ -725,9 +706,7 @@ function InstructorDashboard() {
                 <form onSubmit={handlePasswordChange}>
                   {passwordFields.map((field) => (
                     <React.Fragment key={field.label}>
-                      <label style={styles.inputLabel}>
-                        {field.label}
-                      </label>
+                      <label style={styles.inputLabel}>{field.label}</label>
 
                       <input
                         type="password"
@@ -790,7 +769,9 @@ function InstructorDashboard() {
 
 // ANIMATIONS
 const effectsCss = `
-.gu button, .gu > aside > div, .gu main > section > div,
+.gu button,
+.gu > aside > div,
+.gu main > section > div,
 .gu main > section > div > div {
   transition: transform .2s, box-shadow .2s, filter .2s !important;
 }
@@ -928,6 +909,44 @@ const effectsCss = `
   50% { transform: scale(1.2); }
 }
 
+@media (max-width: 900px) {
+  .gu {
+    flex-direction: column !important;
+  }
+
+  .gu > aside {
+    width: auto !important;
+    padding: 18px !important;
+  }
+
+  .gu > aside > button {
+    margin-top: 12px !important;
+  }
+
+  .gu main {
+    padding: 22px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .gu main > header {
+    align-items: flex-start !important;
+  }
+
+  .gu main > header > div:last-child {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .gu main {
+    padding: 16px !important;
+  }
+
+  .gu main > header h1 {
+    font-size: 25px !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gu * {
     animation: none !important;
@@ -946,56 +965,57 @@ const styles = {
   },
 
   sidebar: {
-    width: "180px",
+    width: "245px",
     flexShrink: 0,
     background: "#064e3b",
     color: "white",
-    padding: "16px 10px",
+    padding: "28px 18px",
     display: "flex",
     flexDirection: "column"
   },
 
   logo: {
-    margin: "0 7px 20px",
-    fontSize: "18px",
+    margin: "0 10px 28px",
+    fontSize: "27px",
     fontWeight: "bold",
     color: "#a7f3d0"
   },
 
   role: {
     color: "#a7f3d0",
-    fontSize: "8px",
-    letterSpacing: "1px",
-    margin: "0 7px 11px"
+    fontSize: "12px",
+    letterSpacing: "1.2px",
+    margin: "0 10px 18px"
   },
 
   menuItem: {
     display: "flex",
     alignItems: "center",
-    gap: "8px",
-    padding: "9px 8px",
-    marginBottom: "5px",
-    borderRadius: "6px",
+    gap: "12px",
+    padding: "15px 13px",
+    marginBottom: "9px",
+    borderRadius: "9px",
     cursor: "pointer",
-    fontSize: "10px",
+    fontSize: "14px",
+    fontWeight: "500",
     transition: "0.2s"
   },
 
   logout: {
     marginTop: "auto",
-    padding: "8px",
+    padding: "13px",
     border: "1px solid #6ee7b7",
-    borderRadius: "6px",
+    borderRadius: "9px",
     background: "transparent",
     color: "white",
     cursor: "pointer",
-    fontSize: "10px"
+    fontSize: "14px"
   },
 
   main: {
     flex: 1,
     minWidth: 0,
-    padding: "18px"
+    padding: "32px 38px"
   },
 
   header: {
@@ -1003,32 +1023,33 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: "12px",
-    marginBottom: "19px"
+    gap: "20px",
+    marginBottom: "30px"
   },
 
   headerRight: {
     display: "flex",
     alignItems: "center",
-    gap: "12px"
+    gap: "16px"
   },
 
   eyebrow: {
     color: "#059669",
-    fontSize: "8px",
+    fontSize: "12px",
     fontWeight: "bold",
-    letterSpacing: "1px"
+    letterSpacing: "1.4px"
   },
 
   heading: {
     color: "#064e3b",
-    fontSize: "19px",
-    margin: "5px 0"
+    fontSize: "30px",
+    margin: "8px 0"
   },
 
   subtitle: {
     color: "#718579",
-    fontSize: "10px"
+    fontSize: "14px",
+    lineHeight: 1.6
   },
 
   relative: {
@@ -1038,13 +1059,13 @@ const styles = {
   profile: {
     display: "flex",
     alignItems: "center",
-    gap: "8px",
+    gap: "12px",
     background: "white",
-    padding: "7px 10px",
+    padding: "11px 15px",
     border: "none",
-    borderRadius: "7px",
-    boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-    fontSize: "10px",
+    borderRadius: "10px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+    fontSize: "14px",
     cursor: "pointer",
     color: "#064e3b"
   },
@@ -1052,70 +1073,70 @@ const styles = {
   profileRole: {
     display: "block",
     color: "#718579",
-    fontSize: "9px",
-    marginTop: "2px"
+    fontSize: "12px",
+    marginTop: "4px"
   },
 
   profileDropdown: {
     position: "absolute",
-    top: "43px",
+    top: "58px",
     right: 0,
-    width: "175px",
+    width: "220px",
     background: "white",
     border: "1px solid #e1f2e8",
-    borderRadius: "8px",
-    boxShadow: "0 5px 18px rgba(0,0,0,0.12)",
+    borderRadius: "10px",
+    boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
     zIndex: 10,
-    padding: "5px"
+    padding: "7px"
   },
 
   dropdownItem: {
     width: "100%",
     textAlign: "left",
-    padding: "10px",
+    padding: "13px",
     border: "none",
     background: "white",
     color: "#064e3b",
     cursor: "pointer",
-    fontSize: "11px",
-    borderRadius: "5px"
+    fontSize: "14px",
+    borderRadius: "7px"
   },
 
   dropdownLogout: {
     width: "100%",
     textAlign: "left",
-    padding: "10px",
+    padding: "13px",
     border: "none",
     borderTop: "1px solid #e1f2e8",
     background: "white",
     color: "#dc2626",
     cursor: "pointer",
-    fontSize: "11px"
+    fontSize: "14px"
   },
 
   notificationButton: {
     position: "relative",
     border: "none",
     background: "white",
-    borderRadius: "7px",
-    width: "36px",
-    height: "36px",
-    fontSize: "17px",
+    borderRadius: "10px",
+    width: "46px",
+    height: "46px",
+    fontSize: "21px",
     cursor: "pointer",
-    boxShadow: "0 2px 6px rgba(0,0,0,0.04)"
+    boxShadow: "0 2px 8px rgba(0,0,0,0.05)"
   },
 
   badge: {
     position: "absolute",
     top: "-6px",
     right: "-6px",
-    minWidth: "17px",
-    height: "17px",
-    padding: "0 4px",
+    minWidth: "19px",
+    height: "19px",
+    padding: "0 5px",
     borderRadius: "20px",
     background: "#dc2626",
     color: "white",
-    fontSize: "9px",
+    fontSize: "11px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center"
@@ -1123,14 +1144,14 @@ const styles = {
 
   notificationDropdown: {
     position: "absolute",
-    top: "43px",
+    top: "55px",
     right: 0,
-    width: "300px",
+    width: "340px",
     maxWidth: "85vw",
     background: "white",
     border: "1px solid #e1f2e8",
-    borderRadius: "8px",
-    boxShadow: "0 5px 18px rgba(0,0,0,0.12)",
+    borderRadius: "10px",
+    boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
     zIndex: 10,
     overflow: "hidden"
   },
@@ -1139,9 +1160,9 @@ const styles = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "12px",
+    padding: "16px",
     color: "#064e3b",
-    fontSize: "12px",
+    fontSize: "15px",
     borderBottom: "1px solid #e1f2e8"
   },
 
@@ -1149,163 +1170,172 @@ const styles = {
     border: "none",
     background: "transparent",
     color: "#059669",
-    fontSize: "9px",
+    fontSize: "12px",
     cursor: "pointer"
   },
 
   notificationList: {
-    maxHeight: "280px",
+    maxHeight: "320px",
     overflowY: "auto"
   },
 
   notificationItem: {
     display: "flex",
     alignItems: "flex-start",
-    gap: "9px",
-    padding: "11px",
+    gap: "12px",
+    padding: "15px",
     borderBottom: "1px solid #f0f5f2",
     cursor: "pointer"
   },
 
   notificationMessage: {
     color: "#064e3b",
-    fontSize: "10px",
-    margin: "0 0 5px"
+    fontSize: "13px",
+    lineHeight: 1.5,
+    margin: "0 0 6px"
   },
 
   notificationDate: {
     color: "#94a3a0",
-    fontSize: "9px"
+    fontSize: "11px"
   },
 
   unreadDot: {
     color: "#059669",
-    fontSize: "9px"
+    fontSize: "11px"
   },
 
   emptyNotifications: {
     color: "#718579",
-    fontSize: "10px",
-    padding: "15px",
+    fontSize: "13px",
+    padding: "20px",
     textAlign: "center"
   },
 
   sectionTitle: {
     color: "#064e3b",
-    fontSize: "13px"
+    fontSize: "21px",
+    fontWeight: "bold",
+    margin: "0 0 12px"
   },
 
   cards: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-    gap: "10px",
-    marginTop: "10px"
+    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+    gap: "20px",
+    marginTop: "18px"
   },
 
   card: {
     background: "white",
-    padding: "11px",
-    borderRadius: "8px",
+    padding: "25px",
+    minHeight: "145px",
+    boxSizing: "border-box",
+    borderRadius: "13px",
     border: "1px solid #e1f2e8",
-    boxShadow: "0 2px 6px rgba(0,0,0,0.03)"
+    boxShadow: "0 3px 10px rgba(0,0,0,0.04)"
   },
 
   icon: {
-    fontSize: "17px",
+    fontSize: "26px",
     background: "#ecfdf5",
-    width: "30px",
-    height: "30px",
+    width: "52px",
+    height: "52px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: "7px"
+    borderRadius: "11px"
   },
 
   cardTitle: {
     color: "#718579",
-    fontSize: "10px",
-    marginTop: "8px"
+    fontSize: "14px",
+    marginTop: "14px",
+    marginBottom: "8px"
   },
 
   cardValue: {
     color: "#047857",
-    fontSize: "17px",
-    margin: "4px 0 0"
+    fontSize: "32px",
+    margin: "5px 0 0"
   },
 
   section: {
     background: "white",
-    padding: "13px",
-    borderRadius: "9px",
+    padding: "25px",
+    borderRadius: "14px",
     border: "1px solid #e1f2e8",
-    marginTop: "16px"
+    marginTop: "25px",
+    boxShadow: "0 3px 10px rgba(0,0,0,0.03)"
   },
 
   actions: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-    gap: "8px",
-    marginTop: "11px"
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+    gap: "15px",
+    marginTop: "18px"
   },
 
   actionButton: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: "6px",
-    padding: "9px",
+    gap: "10px",
+    padding: "17px",
     border: "1px solid #d1fae5",
-    borderRadius: "7px",
+    borderRadius: "10px",
     background: "#f0fdf4",
     color: "#047857",
     cursor: "pointer",
-    fontSize: "10px",
+    fontSize: "14px",
     fontWeight: "bold"
   },
 
   courseList: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-    gap: "9px",
-    marginTop: "11px"
+    gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+    gap: "16px",
+    marginTop: "18px"
   },
 
   courseCard: {
-    padding: "10px",
+    padding: "20px",
     border: "1px solid #d1fae5",
-    borderRadius: "7px",
+    borderRadius: "11px",
     background: "#f0fdf4"
   },
 
   courseName: {
     color: "#047857",
-    fontSize: "11px",
-    margin: "0 0 7px"
+    fontSize: "16px",
+    margin: "0 0 12px"
   },
 
   courseInfo: {
     color: "#718579",
-    fontSize: "10px",
-    margin: "5px 0"
+    fontSize: "13px",
+    margin: "8px 0",
+    lineHeight: 1.5
   },
 
   message: {
     color: "#718579",
-    fontSize: "10px",
-    marginTop: "12px"
+    fontSize: "14px",
+    marginTop: "16px"
   },
 
   error: {
     color: "#dc2626",
-    fontSize: "10px",
-    marginTop: "12px"
+    fontSize: "14px",
+    marginTop: "16px"
   },
 
   footer: {
     textAlign: "center",
     color: "#94a3a0",
-    fontSize: "9px",
-    marginTop: "22px"
+    fontSize: "12px",
+    marginTop: "35px",
+    paddingBottom: "10px"
   },
 
   overlay: {
@@ -1322,118 +1352,122 @@ const styles = {
   modal: {
     position: "relative",
     width: "100%",
-    maxWidth: "390px",
+    maxWidth: "450px",
+    maxHeight: "90vh",
+    overflowY: "auto",
+    boxSizing: "border-box",
     background: "white",
-    borderRadius: "12px",
-    padding: "25px",
+    borderRadius: "14px",
+    padding: "32px",
     boxShadow: "0 10px 35px rgba(0,0,0,0.18)"
   },
 
   closeButton: {
     position: "absolute",
-    top: "12px",
-    right: "14px",
+    top: "15px",
+    right: "17px",
     border: "none",
     background: "transparent",
     color: "#718579",
-    fontSize: "15px",
+    fontSize: "19px",
     cursor: "pointer"
   },
 
   modalTitle: {
     color: "#064e3b",
-    fontSize: "18px",
-    margin: "0 0 7px"
+    fontSize: "23px",
+    margin: "0 0 9px"
   },
 
   modalSubtitle: {
     color: "#718579",
-    fontSize: "11px",
-    lineHeight: 1.5,
-    marginBottom: "18px"
+    fontSize: "14px",
+    lineHeight: 1.6,
+    marginBottom: "22px"
   },
 
   inputLabel: {
     display: "block",
     color: "#064e3b",
-    fontSize: "11px",
+    fontSize: "14px",
     fontWeight: "bold",
-    margin: "12px 0 6px"
+    margin: "15px 0 8px"
   },
 
   formInput: {
     width: "100%",
     boxSizing: "border-box",
-    padding: "10px",
+    padding: "13px",
     border: "1px solid #cce9d8",
-    borderRadius: "6px",
+    borderRadius: "8px",
     outline: "none",
-    fontSize: "12px"
+    fontSize: "14px"
   },
 
   primaryButton: {
     width: "100%",
-    marginTop: "18px",
-    padding: "11px",
+    marginTop: "22px",
+    padding: "14px",
     border: "none",
-    borderRadius: "6px",
+    borderRadius: "8px",
     background: "#047857",
     color: "white",
     fontWeight: "bold",
-    fontSize: "11px",
+    fontSize: "14px",
     cursor: "pointer"
   },
 
   formError: {
     color: "#dc2626",
-    fontSize: "10px",
-    marginTop: "10px"
+    fontSize: "13px",
+    marginTop: "12px"
   },
 
   formSuccess: {
     color: "#047857",
-    fontSize: "10px",
-    marginTop: "10px"
+    fontSize: "13px",
+    marginTop: "12px"
   },
 
   logoutIcon: {
-    width: "42px",
-    height: "42px",
+    width: "52px",
+    height: "52px",
     borderRadius: "50%",
     background: "#ecfdf5",
     color: "#047857",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    fontSize: "22px",
-    marginBottom: "13px"
+    fontSize: "27px",
+    marginBottom: "17px"
   },
 
   modalActions: {
     display: "flex",
     justifyContent: "flex-end",
-    gap: "9px",
-    marginTop: "20px"
+    flexWrap: "wrap",
+    gap: "12px",
+    marginTop: "25px"
   },
 
   cancelButton: {
-    padding: "9px 15px",
+    padding: "12px 19px",
     border: "1px solid #d1fae5",
-    borderRadius: "6px",
+    borderRadius: "8px",
     background: "white",
     color: "#047857",
     cursor: "pointer",
-    fontSize: "11px"
+    fontSize: "14px"
   },
 
   confirmLogoutButton: {
-    padding: "9px 15px",
+    padding: "12px 19px",
     border: "none",
-    borderRadius: "6px",
+    borderRadius: "8px",
     background: "#dc2626",
     color: "white",
     cursor: "pointer",
-    fontSize: "11px"
+    fontSize: "14px"
   }
 };
 
