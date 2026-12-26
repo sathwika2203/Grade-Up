@@ -8,26 +8,60 @@ require("./config/db");
 
 const app = express();
 
-// Middleware
-app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:5173"
-}));
+// ========================================
+// CORS CONFIGURATION
+// ========================================
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://grade-up-nu.vercel.app"
+];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        console.error("Blocked by CORS:", origin);
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true
+  })
+);
+
+// ========================================
+// BODY PARSER
+// ========================================
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Serve uploaded learning materials
+// ========================================
+// STATIC FILES
+// ========================================
+
 app.use(
   "/uploads",
   express.static(path.join(__dirname, "uploads"))
 );
 
-// API Routes
+// ========================================
+// API ROUTES
+// ========================================
+
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/instructor", require("./routes/instructor"));
 app.use("/api/student", require("./routes/student"));
 
-// Health Check
+// ========================================
+// HEALTH CHECK
+// ========================================
+
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
@@ -35,7 +69,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Handle unknown API routes
+// ========================================
+// UNKNOWN API ROUTES
+// ========================================
+
 app.use("/api", (req, res) => {
   res.status(404).json({
     success: false,
@@ -43,7 +80,10 @@ app.use("/api", (req, res) => {
   });
 });
 
-// Global error handler
+// ========================================
+// GLOBAL ERROR HANDLER
+// ========================================
+
 app.use((err, req, res, next) => {
   console.error("Backend Error:", err.message);
 
@@ -53,7 +93,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
+// ========================================
+// START SERVER
+// ========================================
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
