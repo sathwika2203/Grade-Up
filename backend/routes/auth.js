@@ -58,8 +58,9 @@ router.post("/signup", async (req, res) => {
       });
     }
 
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_APP_PASSWORD) {
-      console.error("Email configuration missing in .env");
+    // RESEND API CONFIGURATION CHECK
+    if (!process.env.RESEND_API_KEY) {
+      console.error("RESEND_API_KEY is missing in environment variables");
 
       return res.status(500).json({
         success: false,
@@ -84,13 +85,11 @@ router.post("/signup", async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const otpHash = await bcrypt.hash(otp, 10);
 
-    // Remove previous pending signup for this email
     await query(
       "DELETE FROM signup_email_otps WHERE email = ?",
       [cleanEmail]
     );
 
-    // Store pending signup information
     await query(
       `INSERT INTO signup_email_otps
        (name, email, password_hash, otp_hash, attempts, expires_at)
@@ -99,8 +98,8 @@ router.post("/signup", async (req, res) => {
     );
 
     try {
+      // SEND OTP USING RESEND
       await transporter.sendMail({
-        from: `"Grade Up" <${process.env.EMAIL_USER}>`,
         to: cleanEmail,
         subject: "Grade Up - Student Signup OTP",
         text: `Hello ${cleanName},
@@ -221,7 +220,6 @@ router.post("/verify-signup-otp", async (req, res) => {
       });
     }
 
-    // Check whether email was registered in the meantime
     const existingUser = await query(
       "SELECT id FROM users WHERE email = ?",
       [email]
@@ -239,7 +237,6 @@ router.post("/verify-signup-otp", async (req, res) => {
       });
     }
 
-    // Create account only after successful OTP verification
     await query(
       `INSERT INTO users (name, email, password, role)
        VALUES (?, ?, ?, 'student')`,
@@ -372,6 +369,16 @@ router.post("/forgot-password", async (req, res) => {
       });
     }
 
+    // RESEND API CONFIGURATION CHECK
+    if (!process.env.RESEND_API_KEY) {
+      console.error("RESEND_API_KEY is missing");
+
+      return res.status(500).json({
+        success: false,
+        message: "Email service is not configured."
+      });
+    }
+
     const users = await query(
       "SELECT id FROM users WHERE email = ?",
       [email]
@@ -400,8 +407,8 @@ router.post("/forgot-password", async (req, res) => {
     );
 
     try {
+      // SEND PASSWORD RESET OTP USING RESEND
       await transporter.sendMail({
-        from: `"Grade Up" <${process.env.EMAIL_USER}>`,
         to: email,
         subject: "Grade Up - Password Reset OTP",
         text: `Your password reset OTP is ${otp}. It is valid for 5 minutes. Do not share this code.`

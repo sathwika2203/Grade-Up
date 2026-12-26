@@ -1,23 +1,25 @@
 
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 require("dotenv").config();
 
-const transporter = nodemailer.createTransport({
- host: "smtp.gmail.com",
-port: 587,
-secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_APP_PASSWORD
-  }
-});
+const resend = new Resend(process.env.RESEND_API_KEY);
 
-transporter.verify((error) => {
-  if (error) {
-    console.error("GMAIL CONNECTION ERROR:", error.message);
-  } else {
-    console.log("Grade Up email server is ready to send messages.");
+const transporter = {
+  sendMail: async ({ to, subject, text, html }) => {
+    const { data, error } = await resend.emails.send({
+      from: "Grade Up <onboarding@resend.dev>",
+      to,
+      subject,
+      text,
+      html
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
   }
-});
+};
 
 module.exports = transporter;
