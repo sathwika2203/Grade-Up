@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:5000/api/instructor";
+const API_URL = "https://grade-up-production.up.railway.app/api/instructor";
 
 function InstructorStudents() {
   const token = localStorage.getItem("token");

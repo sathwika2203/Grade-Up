@@ -15,7 +15,7 @@ function AdminReports() {
   const [error, setError] = useState("");
 
   const API_URL =
-    import.meta.env.VITE_API_URL || "http://localhost:5000";
+    import.meta.env.VITE_API_URL || "https://grade-up-production.up.railway.app";
 
   const fetchReports = async () => {
     try {
