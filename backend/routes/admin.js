@@ -1,4 +1,3 @@
-
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const util = require("util");
@@ -399,7 +398,6 @@ router.delete("/instructors/:id", verifyAdmin, async (req, res) => {
     });
   }
 });
-
 // ========================================
 // GET ALL ADMIN ACCOUNTS
 // ========================================
@@ -604,19 +602,28 @@ router.get("/courses", verifyAdmin, async (req, res) => {
 
 // ========================================
 // CREATE COURSE AND ASSIGN INSTRUCTOR
+// UPDATED: SUPPORTS camelCase AND snake_case
 // ========================================
 router.post("/courses", verifyAdmin, async (req, res) => {
   try {
-    const {
-      course_name,
-      description,
-      instructor_id,
-      duration
-    } = req.body;
+    const courseName =
+      req.body.course_name ??
+      req.body.courseName ??
+      req.body.name;
 
+    const description = req.body.description ?? null;
+
+    const instructorValue =
+      req.body.instructor_id ??
+      req.body.instructorId ??
+      req.body.instructor;
+
+    const durationValue = req.body.duration;
+
+    // Validate course name
     if (
-      typeof course_name !== "string" ||
-      !course_name.trim()
+      typeof courseName !== "string" ||
+      !courseName.trim()
     ) {
       return res.status(400).json({
         success: false,
@@ -624,20 +631,24 @@ router.post("/courses", verifyAdmin, async (req, res) => {
       });
     }
 
-    if (
-      typeof duration !== "string" ||
-      !duration.trim()
-    ) {
+    // Validate duration
+    const courseDuration =
+      durationValue === undefined || durationValue === null
+        ? ""
+        : String(durationValue).trim();
+
+    if (!courseDuration) {
       return res.status(400).json({
         success: false,
         message: "Course duration is required"
       });
     }
 
+    // Validate instructor
     if (
-      instructor_id === undefined ||
-      instructor_id === null ||
-      instructor_id === ""
+      instructorValue === undefined ||
+      instructorValue === null ||
+      String(instructorValue).trim() === ""
     ) {
       return res.status(400).json({
         success: false,
@@ -645,7 +656,7 @@ router.post("/courses", verifyAdmin, async (req, res) => {
       });
     }
 
-    const instructorId = Number(instructor_id);
+    const instructorId = Number(instructorValue);
 
     if (!Number.isInteger(instructorId) || instructorId <= 0) {
       return res.status(400).json({
@@ -654,6 +665,7 @@ router.post("/courses", verifyAdmin, async (req, res) => {
       });
     }
 
+    // Check whether selected instructor exists
     const instructor = await query(
       "SELECT id FROM users WHERE id = ? AND role = 'instructor'",
       [instructorId]
@@ -662,44 +674,65 @@ router.post("/courses", verifyAdmin, async (req, res) => {
     if (instructor.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Instructor not found"
+        message: "Selected instructor was not found"
       });
     }
 
+    const trimmedCourseName = courseName.trim();
+
+    const trimmedDescription =
+      typeof description === "string"
+        ? description.trim() || null
+        : null;
+
+    // Insert course into MySQL
     const result = await query(
       `INSERT INTO courses
-       (course_name, description, instructor_id, duration)
+        (course_name, description, instructor_id, duration)
        VALUES (?, ?, ?, ?)`,
       [
-        course_name.trim(),
-        typeof description === "string"
-          ? description.trim() || null
-          : null,
+        trimmedCourseName,
+        trimmedDescription,
         instructorId,
-        duration.trim()
+        courseDuration
       ]
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Course created successfully",
       course: {
         id: result.insertId,
-        course_name: course_name.trim(),
-        description: typeof description === "string"
-          ? description.trim() || null
-          : null,
+        course_name: trimmedCourseName,
+        description: trimmedDescription,
         instructor_id: instructorId,
-        duration: duration.trim()
+        duration: courseDuration
       }
     });
 
   } catch (error) {
-    console.error("Create course error:", error.message);
+    console.error("Create course error:", error);
 
-    res.status(500).json({
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "A course with these details already exists"
+      });
+    }
+
+    if (
+      error.code === "ER_NO_SUCH_TABLE" ||
+      error.code === "ER_BAD_FIELD_ERROR"
+    ) {
+      return res.status(500).json({
+        success: false,
+        message: "Check the courses table structure in MySQL"
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      message: "Unable to create course"
+      message: "Unable to create course. Check backend terminal."
     });
   }
 });
@@ -789,6 +822,8 @@ router.post("/courses/:id/students", verifyAdmin, async (req, res) => {
     });
   }
 
+  let transactionStarted = false;
+
   try {
     const courses = await query(
       "SELECT id FROM courses WHERE id = ?",
@@ -819,6 +854,7 @@ router.post("/courses/:id/students", verifyAdmin, async (req, res) => {
     }
 
     await util.promisify(db.beginTransaction).bind(db)();
+    transactionStarted = true;
 
     let assignedCount = 0;
 
@@ -833,6 +869,7 @@ router.post("/courses/:id/students", verifyAdmin, async (req, res) => {
     }
 
     await util.promisify(db.commit).bind(db)();
+    transactionStarted = false;
 
     res.json({
       success: true,
@@ -842,7 +879,9 @@ router.post("/courses/:id/students", verifyAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    await util.promisify(db.rollback).bind(db)();
+    if (transactionStarted) {
+      await util.promisify(db.rollback).bind(db)();
+    }
 
     console.error("Assign students error:", error.message);
 
@@ -852,7 +891,6 @@ router.post("/courses/:id/students", verifyAdmin, async (req, res) => {
     });
   }
 });
-
 // ========================================
 // DELETE COURSE SAFELY
 // ========================================
